@@ -1,2 +1,4 @@
 #nullable enable
+override Microsoft.Maui.Platform.MauiView.IsAccessibilityElement.get -> bool
+override Microsoft.Maui.Platform.MauiView.IsAccessibilityElement.set -> void
 static Microsoft.Maui.Handlers.MenuFlyoutItemHandler.MapSource(Microsoft.Maui.Handlers.IMenuFlyoutItemHandler! handler, Microsoft.Maui.IMenuFlyoutItem! view) -> void

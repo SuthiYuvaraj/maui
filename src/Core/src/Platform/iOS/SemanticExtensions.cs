@@ -170,35 +170,11 @@ namespace Microsoft.Maui.Platform
 				semanticsTarget.AccessibilityHint = semantics.Hint;
 			}
 
-			// A tracked view gets its heading synced by the resolver together with its role.
 			AccessibilityRoleResolver.UpdateSemantics(platformView, view);
 
 			if (!AccessibilityRoleResolver.IsTracked(platformView))
 			{
 				UpdateSemanticsHeading(semanticsTarget, semantics);
-			}
-		}
-
-		/// <summary>
-		/// Applies the Header trait for a resolved role. An explicitly excluded view is never an
-		/// element, so a Header trait would be meaningless there and is removed.
-		/// </summary>
-		internal static void UpdateSemanticsHeading(UIView platformView, Semantics semantics, AccessibilityRole role)
-		{
-			var target = platformView is UISearchBar searchBar ? searchBar.GetSearchTextField() : platformView;
-
-			if (target is null)
-			{
-				return;
-			}
-
-			if (role != AccessibilityRole.NotElement)
-			{
-				UpdateSemanticsHeading(target, semantics);
-			}
-			else if ((target.AccessibilityTraits & UIAccessibilityTrait.Header) == UIAccessibilityTrait.Header)
-			{
-				target.AccessibilityTraits &= ~UIAccessibilityTrait.Header;
 			}
 		}
 

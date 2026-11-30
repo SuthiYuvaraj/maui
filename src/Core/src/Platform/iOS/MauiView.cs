@@ -997,26 +997,37 @@ namespace Microsoft.Maui.Platform
 		/// </summary>
 		internal bool SynthesizeAccessibilityLabelFromChildren { get; set; }
 
-		/// <summary>
-		/// Set by <see cref="AccessibilityRoleResolver"/> when this container has semantics and its
-		/// participation depends on its content: it is an element when the content is passive and a
-		/// labelled semantic group when it has actionable descendants. Resolved on each query so
-		/// content and gesture changes are observed.
-		/// </summary>
+		internal bool? NativeAccessibilityElementOverride { get; private set; }
+
 		internal bool DeferAccessibilityElementToContent { get; set; }
+
+		internal void SetAccessibilityElementFromResolver(bool value) =>
+			base.IsAccessibilityElement = value;
 
 		/// <inheritdoc/>
 		public override bool IsAccessibilityElement
 		{
-			get => DeferAccessibilityElementToContent
-				? AccessibilityRoleResolver.ResolveContainerIsAccessibilityElement(this)
-				: base.IsAccessibilityElement;
-			set => base.IsAccessibilityElement = value;
+			get
+			{
+				if (!DeferAccessibilityElementToContent)
+					return base.IsAccessibilityElement;
+
+				bool isAccessibilityElement = AccessibilityRoleResolver.ResolveContainerIsAccessibilityElement(this);
+				if (CrossPlatformLayout is IView view)
+					AccessibilityRoleResolver.UpdateSemanticsHeading(this, view.Semantics, isAccessibilityElement);
+
+				return isAccessibilityElement;
+			}
+			set
+			{
+				NativeAccessibilityElementOverride = value;
+				base.IsAccessibilityElement = value;
+				DeferAccessibilityElementToContent = false;
+				if (AccessibilityRoleResolver.IsTracked(this))
+					AccessibilityRoleResolver.UpdateSemantics(this, CrossPlatformLayout as IView);
+			}
 		}
 
-		// UIKit does not bind accessibilityContainerType on UIView. A container type is only
-		// honoured when the view is not itself an element, which is exactly when a deferred
-		// container's label/hint must be announced on entering its group.
 		[Export("accessibilityContainerType")]
 		UIAccessibilityContainerType GetAccessibilityContainerType() =>
 			DeferAccessibilityElementToContent ? UIAccessibilityContainerType.SemanticGroup : UIAccessibilityContainerType.None;

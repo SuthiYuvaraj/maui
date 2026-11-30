@@ -1027,6 +1027,7 @@ namespace Microsoft.Maui.Controls.Platform
 		{
 			if (e.Is(TapGestureRecognizer.ButtonsProperty))
 			{
+				ResetAccessibilityPromotion();
 				LoadRecognizers();
 			}
 			else if (e.Is(TapGestureRecognizer.NumberOfTapsRequiredProperty) && sender is TapGestureRecognizer tapGesture)
@@ -1037,6 +1038,7 @@ namespace Microsoft.Maui.Controls.Platform
 
 		void UpdateNumberOfTapsRequired(TapGestureRecognizer tapGesture)
 		{
+			bool updated = false;
 			foreach (var kvp in _gestureRecognizers)
 			{
 				var key = kvp.Key;
@@ -1049,6 +1051,7 @@ namespace Microsoft.Maui.Controls.Platform
 				if (resolvedGesture != tapGesture)
 					continue;
 
+				updated = true;
 				foreach (var uiRecognizer in kvp.Value)
 				{
 					if (uiRecognizer is UITapGestureRecognizer uiTapGestureRecognizer)
@@ -1056,6 +1059,12 @@ namespace Microsoft.Maui.Controls.Platform
 						uiTapGestureRecognizer.NumberOfTapsRequired = (uint)tapGesture.NumberOfTapsRequired;
 					}
 				}
+			}
+
+			if (updated)
+			{
+				ResetAccessibilityPromotion();
+				LoadRecognizers();
 			}
 		}
 
@@ -1180,6 +1189,12 @@ namespace Microsoft.Maui.Controls.Platform
 
 		void GestureRecognizersOnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs notifyCollectionChangedEventArgs)
 		{
+			ResetAccessibilityPromotion();
+			LoadRecognizers();
+		}
+
+		void ResetAccessibilityPromotion()
+		{
 			if (PlatformView != null)
 			{
 				PlatformView.AccessibilityTraits &= ~_addedFlags;
@@ -1195,7 +1210,6 @@ namespace Microsoft.Maui.Controls.Platform
 
 			_addedFlags = UIAccessibilityTrait.None;
 			_defaultAccessibilityRespondsToUserInteraction = null;
-			LoadRecognizers();
 		}
 
 		// Reverts any accessibility-related state this manager set on the platform view when a
