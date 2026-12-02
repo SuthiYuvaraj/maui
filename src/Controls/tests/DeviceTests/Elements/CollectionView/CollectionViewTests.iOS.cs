@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CoreGraphics;
 using Foundation;
 using Microsoft.Maui.Controls;
+using Microsoft.Maui.Controls.Handlers.Compatibility;
 using Microsoft.Maui.Controls.Handlers.Items;
 using Microsoft.Maui.Controls.Handlers.Items2;
 using Microsoft.Maui.Controls.Shapes;
@@ -23,33 +24,160 @@ namespace Microsoft.Maui.DeviceTests
 {
 	public partial class CollectionViewTests
 	{
-		[Fact]
-		public async Task CollectionViewPreservesUIKitContentInsetAdjustmentBehavior()
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public async Task ItemsViewsPreserveEdgeToEdgeInsetDefault(bool useCarouselView)
 		{
-			SetupBuilder();
-
-			var collectionView = new CollectionView
+			EnsureHandlerCreated(builder =>
 			{
-				HeightRequest = 200,
-				WidthRequest = 300,
-				ItemsSource = new[] { "Item 1", "Item 2", "Item 3" }
+				builder.ConfigureMauiHandlers(handlers =>
+				{
+					RegisterCommonHandlers(handlers);
+					handlers.AddHandler(typeof(CollectionView), typeof(CollectionViewHandler2));
+					handlers.AddHandler(typeof(CarouselView), typeof(CarouselViewHandler2));
+				});
+			});
+
+			ItemsView itemsView = useCarouselView ? new CarouselView { Loop = false } : new CollectionView();
+			itemsView.HeightRequest = 200;
+			itemsView.WidthRequest = 300;
+			itemsView.ItemsSource = Enumerable.Range(0, 20).ToArray();
+
+			await CreateHandlerAndAddToWindow(itemsView, () =>
+			{
+				var nativeView = GetInsetTestCollectionView(itemsView.Handler);
+				Assert.Equal(
+					UIScrollViewContentInsetAdjustmentBehavior.Never,
+					nativeView.ContentInsetAdjustmentBehavior);
+				Assert.Equal(nativeView.ContentInset, nativeView.AdjustedContentInset);
+			});
+		}
+
+		[Theory]
+		[InlineData(UIScrollViewContentInsetAdjustmentBehavior.Automatic)]
+		[InlineData(UIScrollViewContentInsetAdjustmentBehavior.Always)]
+		public async Task CollectionViewInsetOptInKeepsFirstItemBelowNavigationBar(
+			UIScrollViewContentInsetAdjustmentBehavior behavior)
+		{
+			EnsureHandlerCreated(builder =>
+			{
+				builder.SetupShellHandlers();
+				builder.ConfigureMauiHandlers(handlers =>
+				{
+					RegisterCommonHandlers(handlers);
+					handlers.AddHandler(typeof(CollectionView), typeof(InsetOptInCollectionViewHandler2));
+				});
+			});
+
+			var collectionView = new InsetOptInCollectionView
+			{
+				InsetAdjustmentBehavior = behavior,
+				ItemsSource = Enumerable.Range(0, 30).ToArray(),
+				ItemTemplate = new DataTemplate(() => new Label { HeightRequest = 64, Text = "Item" })
 			};
 
-			await CreateHandlerAndAddToWindow<CollectionViewHandler2>(collectionView, handler =>
+			var shell = await InvokeOnMainThreadAsync(() => new Shell
 			{
-				var nativeCollectionView = handler.Controller.CollectionView;
-
-				Assert.Equal(
-					UIScrollViewContentInsetAdjustmentBehavior.Automatic,
-					nativeCollectionView.ContentInsetAdjustmentBehavior);
-
-				nativeCollectionView.ContentInsetAdjustmentBehavior =
-					UIScrollViewContentInsetAdjustmentBehavior.Always;
-
-				Assert.Equal(
-					UIScrollViewContentInsetAdjustmentBehavior.Always,
-					nativeCollectionView.ContentInsetAdjustmentBehavior);
+				Items =
+				{
+					new ShellContent
+					{
+						Content = new ContentPage
+						{
+							Title = "CollectionView inset",
+							Content = new Grid
+							{
+								SafeAreaEdges = new SafeAreaEdges(SafeAreaRegions.Container, SafeAreaRegions.None),
+								Children = { collectionView }
+							}
+						}
+					}
+				}
 			});
+
+			await CreateHandlerAndAddToWindow<ShellRenderer>(shell, async _ =>
+			{
+				await OnLoadedAsync(collectionView);
+				var nativeView = GetInsetTestCollectionView(collectionView.Handler);
+				using var firstItem = NSIndexPath.FromItemSection(0, 0);
+
+				Task AssertFirstItemVisible() => AssertEventually(() =>
+				{
+					nativeView.Window?.LayoutIfNeeded();
+					nativeView.LayoutIfNeeded();
+					var navigationBar = GetPlatformToolbar(shell.Handler);
+					var cell = nativeView.CellForItem(firstItem);
+					if (nativeView.Window is null || navigationBar?.Window is null || cell is null)
+						return false;
+
+					var barFrame = navigationBar.ConvertRectToView(navigationBar.Bounds, nativeView.Window);
+					var viewFrame = nativeView.ConvertRectToView(nativeView.Bounds, nativeView.Window);
+					var cellFrame = cell.ConvertRectToView(cell.Bounds, nativeView.Window);
+
+					// Require overlap so a parent positioning the collection below the bar cannot mask the bug.
+					return barFrame.Height > 0 && viewFrame.Top < barFrame.Bottom - 1 &&
+						nativeView.AdjustedContentInset.Top > 0 &&
+						cellFrame.Height >= 63 &&
+						Math.Abs((double)(cellFrame.Top - barFrame.Bottom)) <= 1 &&
+						Math.Abs((double)(nativeView.ContentOffset.Y + nativeView.AdjustedContentInset.Top)) <= 1;
+				}, message: "The first item should start below the navigation bar in an overlapping CollectionView.");
+
+				await AssertFirstItemVisible();
+				Assert.Equal(behavior, nativeView.ContentInsetAdjustmentBehavior);
+
+				// Replace at rest, then after scrolling, to exercise both source-reset paths.
+				for (int i = 0; i < 2; i++)
+				{
+					if (i == 1)
+						nativeView.SetContentOffset(new CGPoint(nativeView.ContentOffset.X, 200), false);
+
+					collectionView.ItemsSource = Enumerable.Range(100, 40 + i).ToArray();
+					await AssertFirstItemVisible();
+					Assert.Equal(behavior, nativeView.ContentInsetAdjustmentBehavior);
+				}
+
+				ItemsViewScrolledEventArgs scrolled = null;
+				collectionView.Scrolled += (_, args) => scrolled = args;
+				Assert.IsAssignableFrom<UIScrollViewDelegate>(nativeView.Delegate).Scrolled(nativeView);
+				Assert.NotNull(scrolled);
+				Assert.Equal(0, scrolled.VerticalOffset, 1);
+				Assert.Equal(0, scrolled.HorizontalOffset, 1);
+				Assert.Equal(0, scrolled.VerticalDelta, 1);
+			});
+		}
+
+		static UICollectionView GetInsetTestCollectionView(IElementHandler handler) => handler switch
+		{
+			CollectionViewHandler2 collection => collection.Controller.CollectionView,
+			CarouselViewHandler2 carousel => carousel.Controller.CollectionView,
+			_ => throw new InvalidOperationException($"Unexpected items handler: {handler.GetType()}")
+		};
+
+		class InsetOptInCollectionView : CollectionView
+		{
+			public UIScrollViewContentInsetAdjustmentBehavior InsetAdjustmentBehavior { get; set; }
+		}
+
+		public class InsetOptInCollectionViewHandler2 : CollectionViewHandler2
+		{
+			protected override ItemsViewController2<ReorderableItemsView> CreateController(
+				ReorderableItemsView itemsView, UICollectionViewLayout layout) =>
+				new InsetOptInCollectionViewController2(itemsView, layout);
+		}
+
+		class InsetOptInCollectionViewController2 : ReorderableItemsViewController2<ReorderableItemsView>
+		{
+			public InsetOptInCollectionViewController2(ReorderableItemsView itemsView, UICollectionViewLayout layout)
+				: base(itemsView, layout)
+			{
+			}
+
+			public override void LoadView()
+			{
+				base.LoadView();
+				CollectionView.ContentInsetAdjustmentBehavior = ((InsetOptInCollectionView)ItemsView).InsetAdjustmentBehavior;
+			}
 		}
 
 		[Fact]
@@ -532,7 +660,7 @@ namespace Microsoft.Maui.DeviceTests
 		[Fact(DisplayName = "Grouped CollectionView EmptyView Tracks Groups")]
 		public Task GroupedCollectionViewEmptyViewTracksGroups()
 		{
-			return VerifyGroupedCollectionViewEmptyViewTracksGroups<CollectionViewHandler>();
+			return VerifyGroupedCollectionViewEmptyViewTracksGroups<CollectionViewHandler2>();
 		}
 
 		[Fact(DisplayName = "CollectionViewHandler2 Grouped EmptyView Tracks Groups")]
