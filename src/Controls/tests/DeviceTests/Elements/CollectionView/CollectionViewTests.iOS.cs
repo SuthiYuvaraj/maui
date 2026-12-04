@@ -500,6 +500,91 @@ namespace Microsoft.Maui.DeviceTests
 			});
 		}
 
+		[Theory]
+		[InlineData(false, false)]
+		[InlineData(false, true)]
+		[InlineData(true, false)]
+		[InlineData(true, true)]
+		public async Task EmptyViewFillsSpaceAfterOrientationChangesRegardlessOfSetupOrder(bool emptyViewFirst, bool gridLayout)
+		{
+			SetupBuilder();
+
+			IItemsLayout CreateLayout(ItemsLayoutOrientation orientation) => gridLayout
+				? new GridItemsLayout(2, orientation)
+				: new LinearItemsLayout(orientation);
+
+			var emptyView = new Grid { BackgroundColor = Colors.LightGray };
+			var collectionView = new CollectionView
+			{
+				WidthRequest = 300,
+				HeightRequest = 220,
+				HorizontalOptions = LayoutOptions.Start,
+				VerticalOptions = LayoutOptions.Start,
+				ItemsLayout = CreateLayout(ItemsLayoutOrientation.Vertical)
+			};
+
+			await CreateHandlerAndAddToWindow<CollectionViewHandler2>(collectionView, async handler =>
+			{
+				var nativeCollectionView = handler.Controller.CollectionView;
+
+				if (emptyViewFirst)
+				{
+					collectionView.EmptyView = emptyView;
+					await AssertEventually(() => nativeCollectionView.ViewWithTag(ItemsViewController2<ReorderableItemsView>.EmptyTag) is not null);
+				}
+
+				collectionView.Header = new Grid { WidthRequest = 45, HeightRequest = 35 };
+				await AssertEventually(() => nativeCollectionView.ViewWithTag(StructuredItemsViewController2<ReorderableItemsView>.HeaderTag)?.Frame.Width > 0);
+
+				collectionView.Footer = new Grid { WidthRequest = 65, HeightRequest = 50 };
+				await AssertEventually(() => nativeCollectionView.ViewWithTag(StructuredItemsViewController2<ReorderableItemsView>.FooterTag)?.Frame.Width > 0);
+
+				if (!emptyViewFirst)
+					collectionView.EmptyView = emptyView;
+
+				Task AssertGeometry(bool horizontal)
+				{
+					return AssertEventually(() =>
+					{
+						// Query by kind: recycled supplementary views from the previous orientation can keep their tags.
+						var header = nativeCollectionView.GetVisibleSupplementaryViews(UICollectionElementKindSectionKey.Header).FirstOrDefault();
+						var footer = nativeCollectionView.GetVisibleSupplementaryViews(UICollectionElementKindSectionKey.Footer).FirstOrDefault();
+						var empty = nativeCollectionView.ViewWithTag(ItemsViewController2<ReorderableItemsView>.EmptyTag);
+						if (header is null || footer is null || empty is null || empty.Superview != nativeCollectionView ||
+							empty.Frame.Width <= 0 || empty.Frame.Height <= 0 || emptyView.Width <= 0 || emptyView.Height <= 0)
+						{
+							return false;
+						}
+
+						if (horizontal)
+						{
+							return Math.Abs(header.Frame.Width - 45) <= 1 &&
+								Math.Abs(footer.Frame.Width - 65) <= 1 &&
+								Math.Abs(empty.Frame.Left - header.Frame.Right) <= 1 &&
+								Math.Abs(footer.Frame.Left - empty.Frame.Right) <= 1 &&
+								Math.Abs(footer.Frame.Right - nativeCollectionView.Bounds.Width) <= 1 &&
+								Math.Abs(empty.Frame.Top) <= 1 &&
+								Math.Abs(empty.Frame.Height - nativeCollectionView.Bounds.Height) <= 1 &&
+								Math.Abs(emptyView.Width - empty.Frame.Width) <= 1;
+						}
+
+						return Math.Abs(empty.Frame.Top - header.Frame.Bottom) <= 1 &&
+							Math.Abs(footer.Frame.Top - empty.Frame.Bottom) <= 1 &&
+							Math.Abs(footer.Frame.Bottom - nativeCollectionView.Bounds.Height) <= 1 &&
+							Math.Abs(empty.Frame.Width - nativeCollectionView.Bounds.Width) <= 1;
+					}, message: $"EmptyView did not fill the space between the header and footer in the {(horizontal ? "horizontal" : "vertical")} layout.");
+				}
+
+				await AssertGeometry(false);
+				collectionView.ItemsLayout = CreateLayout(ItemsLayoutOrientation.Horizontal);
+				await AssertGeometry(true);
+				collectionView.ItemsLayout = CreateLayout(ItemsLayoutOrientation.Vertical);
+				await AssertGeometry(false);
+				collectionView.ItemsLayout = CreateLayout(ItemsLayoutOrientation.Horizontal);
+				await AssertGeometry(true);
+			});
+		}
+
 		[Fact(DisplayName = "Grouped CollectionView EmptyView Tracks Groups")]
 		public Task GroupedCollectionViewEmptyViewTracksGroups()
 		{

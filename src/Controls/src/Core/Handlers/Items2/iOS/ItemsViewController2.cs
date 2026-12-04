@@ -253,7 +253,6 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 			}
 
 			base.ViewWillLayoutSubviews();
-			LayoutEmptyView();
 			InvalidateMeasureIfContentSizeChanged();
 		}
 
@@ -261,6 +260,8 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 		{
 			base.ViewDidLayoutSubviews();
 
+			// Supplementary views must have their final frames before sizing the EmptyView.
+			LayoutEmptyView();
 			InvalidateMeasureIfContentSizeChanged(afterLayout: true);
 		}
 

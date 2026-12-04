@@ -206,6 +206,20 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 		internal override CGRect LayoutEmptyView()
 		{
 			var emptyViewFrame = base.LayoutEmptyView();
+
+			if (IsHorizontal)
+			{
+				// Only move the active footer; a recycled vertical footer can still carry FooterTag.
+				var visibleFooters = CollectionView.GetVisibleSupplementaryViews(UICollectionElementKindSectionKey.Footer);
+				if (visibleFooters.Length > 0 && emptyViewFrame.Width > 0)
+				{
+					var horizontalFooter = visibleFooters[0];
+					horizontalFooter.Frame = new CGRect(emptyViewFrame.Right, horizontalFooter.Frame.Y, horizontalFooter.Frame.Width, horizontalFooter.Frame.Height);
+				}
+
+				return emptyViewFrame;
+			}
+
 			var footerView = CollectionView.ViewWithTag(FooterTag);
 
 			if (footerView is not null)
@@ -221,6 +235,18 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 		protected override CGRect DetermineEmptyViewFrame()
 		{
+			if (IsHorizontal)
+			{
+				// Header and footer are laid out beside the EmptyView, so it fills the width between them.
+				nfloat headerWidth = GetSupplementaryLayoutFrame(UICollectionElementKindSectionKey.Header).Width;
+				nfloat footerWidth = GetSupplementaryLayoutFrame(UICollectionElementKindSectionKey.Footer).Width;
+
+				var emptyWidth = CollectionView.Frame.Width - (headerWidth + footerWidth);
+
+				return new CGRect(CollectionView.Frame.X + headerWidth, CollectionView.Frame.Y,
+					emptyWidth > 0 ? emptyWidth : 0, CollectionView.Frame.Height);
+			}
+
 			nfloat headerHeight = 0;
 			var headerView = CollectionView.ViewWithTag(HeaderTag);
 
@@ -235,6 +261,39 @@ namespace Microsoft.Maui.Controls.Handlers.Items2
 
 			return new CGRect(CollectionView.Frame.X, CollectionView.Frame.Y + headerHeight, CollectionView.Frame.Width,
 							Math.Abs(CollectionView.Frame.Height - (headerHeight + footerHeight)));
+		}
+
+		// Layout attributes reflect the current layout, unlike tagged views that may be stale after an orientation change.
+		CGRect GetSupplementaryLayoutFrame(NSString elementKind)
+		{
+			var layout = CollectionView.CollectionViewLayout;
+			if (layout is null)
+			{
+				return CGRect.Empty;
+			}
+
+			var contentSize = layout.CollectionViewContentSize;
+			var bounds = CollectionView.Bounds;
+			var searchRect = new CGRect(0, 0,
+				NMath.Max(contentSize.Width, bounds.Width),
+				NMath.Max(contentSize.Height, bounds.Height));
+
+			var attributes = layout.LayoutAttributesForElementsInRect(searchRect);
+			if (attributes is null)
+			{
+				return CGRect.Empty;
+			}
+
+			foreach (var attribute in attributes)
+			{
+				if (attribute.RepresentedElementCategory == UICollectionElementCategory.SupplementaryView
+					&& string.Equals(attribute.RepresentedElementKind, elementKind.ToString(), StringComparison.Ordinal))
+				{
+					return attribute.Frame;
+				}
+			}
+
+			return CGRect.Empty;
 		}
 
 		public override void ViewWillLayoutSubviews()
