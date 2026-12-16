@@ -1,4 +1,8 @@
-#nullable enable
+﻿#nullable enable
+override Microsoft.Maui.Animations.PlatformTicker.SystemEnabled.get -> bool
+*REMOVED*override Microsoft.Maui.Platform.NavigationViewFragment.OnCreateView(Android.Views.LayoutInflater! inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+override Microsoft.Maui.Platform.NavigationViewFragment.OnCreateView(Android.Views.LayoutInflater? inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+override Microsoft.Maui.Animations.PlatformTicker.SystemEnabled.set -> void
 override Microsoft.Maui.Handlers.ScrollViewHandler.PlatformArrange(Microsoft.Maui.Graphics.Rect frame) -> void
 override Microsoft.Maui.Platform.LayoutViewGroup.DispatchTouchEvent(Android.Views.MotionEvent? e) -> bool
 override Microsoft.Maui.Platform.MauiScrollView.OnNestedScroll(Android.Views.View? target, int dxConsumed, int dyConsumed, int dxUnconsumed, int dyUnconsumed) -> void
@@ -6,6 +10,6 @@ override Microsoft.Maui.Platform.MauiScrollView.OnNestedScroll(Android.Views.Vie
 override Microsoft.Maui.Platform.MauiScrollView.OnNestedScroll(Android.Views.View? target, int dxConsumed, int dyConsumed, int dxUnconsumed, int dyUnconsumed, int type, int[]? consumed) -> void
 override Microsoft.Maui.Platform.MauiSwipeRefreshLayout.BringChildToFront(Android.Views.View? child) -> void
 override Microsoft.Maui.Platform.MauiSwipeRefreshLayout.OnNestedScroll(Android.Views.View? target, int dxConsumed, int dyConsumed, int dxUnconsumed, int dyUnconsumed, int type, int[]? consumed) -> void
-override Microsoft.Maui.Animations.PlatformTicker.SystemEnabled.get -> bool
-override Microsoft.Maui.Animations.PlatformTicker.SystemEnabled.set -> void
+*REMOVED*override Microsoft.Maui.Platform.NavigationViewFragment.OnCreateView(Android.Views.LayoutInflater! inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+override Microsoft.Maui.Platform.NavigationViewFragment.OnCreateView(Android.Views.LayoutInflater? inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
 ~override Microsoft.Maui.Platform.WrapperView.DrawShadow(Android.Graphics.Canvas canvas, int viewWidth, int viewHeight) -> void

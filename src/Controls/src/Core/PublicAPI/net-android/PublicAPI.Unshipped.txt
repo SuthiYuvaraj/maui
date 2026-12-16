@@ -1,4 +1,14 @@
 #nullable enable
+*REMOVED*override Microsoft.Maui.Controls.Handlers.ShellContentNavigationFragment.OnCreateView(Android.Views.LayoutInflater! inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+override Microsoft.Maui.Controls.Handlers.ShellContentNavigationFragment.OnCreateView(Android.Views.LayoutInflater? inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+*REMOVED*override Microsoft.Maui.Controls.Handlers.ShellItemWrapperFragment.OnCreateView(Android.Views.LayoutInflater! inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+override Microsoft.Maui.Controls.Handlers.ShellItemWrapperFragment.OnCreateView(Android.Views.LayoutInflater? inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+*REMOVED*override Microsoft.Maui.Controls.Handlers.ShellItemWrapperFragment.OnViewCreated(Android.Views.View! view, Android.OS.Bundle? savedInstanceState) -> void
+override Microsoft.Maui.Controls.Handlers.ShellItemWrapperFragment.OnViewCreated(Android.Views.View? view, Android.OS.Bundle? savedInstanceState) -> void
+*REMOVED*override Microsoft.Maui.Controls.Handlers.ShellSectionWrapperFragment.OnCreateView(Android.Views.LayoutInflater! inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+override Microsoft.Maui.Controls.Handlers.ShellSectionWrapperFragment.OnCreateView(Android.Views.LayoutInflater? inflater, Android.Views.ViewGroup? container, Android.OS.Bundle? savedInstanceState) -> Android.Views.View!
+*REMOVED*override Microsoft.Maui.Controls.Handlers.ShellSectionWrapperFragment.OnViewCreated(Android.Views.View! view, Android.OS.Bundle? savedInstanceState) -> void
+override Microsoft.Maui.Controls.Handlers.ShellSectionWrapperFragment.OnViewCreated(Android.Views.View? view, Android.OS.Bundle? savedInstanceState) -> void
 Microsoft.Maui.Controls.Platform.IModalNavigationPlatformWithPushLifecycle
 Microsoft.Maui.Controls.Platform.IModalNavigationPlatformWithPushLifecycle.OnModalPushCompleted(Microsoft.Maui.Controls.Platform.ModalNavigationPushAttempt! attempt, Microsoft.Maui.Controls.Platform.ModalNavigationPushOutcome outcome) -> void
 Microsoft.Maui.Controls.Platform.IModalNavigationPlatformWithPushLifecycle.PushModalAsync(Microsoft.Maui.Controls.Page! modal, bool animated, Microsoft.Maui.Controls.Platform.ModalNavigationPushAttempt! attempt) -> System.Threading.Tasks.Task!
